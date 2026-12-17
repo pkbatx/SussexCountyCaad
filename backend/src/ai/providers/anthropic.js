@@ -62,7 +62,6 @@ async function complete({
   const response = await client.messages.create({
     model: config.anthropicModel || "claude-sonnet-4-6",
     max_tokens: 4096,
-    temperature: 0,
     system: systemPrompt,
     tools: [
       {
