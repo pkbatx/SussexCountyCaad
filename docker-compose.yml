@@ -22,6 +22,8 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       OPENAI_TRANSCRIPTION_MODEL: ${OPENAI_TRANSCRIPTION_MODEL:-gpt-4o-transcribe}
+      # Optional OpenAI-compatible transcription server (e.g. self-hosted Whisper).
+      TRANSCRIPTION_BASE_URL: ${TRANSCRIPTION_BASE_URL:-}
 
       # Map — note MAPBOX_ACCESS_TOKEN is ALSO consumed as a build arg above.
       MAPBOX_ACCESS_TOKEN: ${MAPBOX_ACCESS_TOKEN}

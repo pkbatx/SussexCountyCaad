@@ -51,6 +51,9 @@ function sendJson(res, status, payload) {
 }
 
 async function readJsonBody(req) {
+  if (req.parsedBody !== undefined && req.parsedBody !== null) {
+    return req.parsedBody;
+  }
   return new Promise((resolve, reject) => {
     let data = "";
     req.on("data", (chunk) => {

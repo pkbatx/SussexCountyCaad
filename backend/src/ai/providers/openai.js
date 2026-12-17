@@ -3,6 +3,15 @@ const path = require("path");
 const { Blob } = require("buffer");
 
 const OPENAI_TRANSCRIBE_URL = "https://api.openai.com/v1/audio/transcriptions";
+
+// TRANSCRIPTION_BASE_URL points transcription at any OpenAI-compatible server
+// (e.g. a self-hosted Whisper) without touching chat or embeddings.
+function transcribeUrl(config) {
+  if (config.transcriptionBaseUrl) {
+    return `${config.transcriptionBaseUrl.replace(/\/+$/, "")}/v1/audio/transcriptions`;
+  }
+  return OPENAI_TRANSCRIBE_URL;
+}
 const OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions";
 const OPENAI_EMBEDDINGS_URL = "https://api.openai.com/v1/embeddings";
 
@@ -47,8 +56,8 @@ async function complete({ config, systemPrompt, userPrompt }) {
 }
 
 async function transcribe({ config, filePath, prompt, language }) {
-  if (!config.openaiApiKey) {
-    throw new Error("OPENAI_API_KEY is required for transcription");
+  if (!config.openaiApiKey && !config.transcriptionBaseUrl) {
+    throw new Error("OPENAI_API_KEY or TRANSCRIPTION_BASE_URL is required for transcription");
   }
 
   const buffer = fs.readFileSync(filePath);
@@ -65,10 +74,10 @@ async function transcribe({ config, filePath, prompt, language }) {
   }
 
   const startedAt = Date.now();
-  const response = await fetch(OPENAI_TRANSCRIBE_URL, {
+  const response = await fetch(transcribeUrl(config), {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${config.openaiApiKey}`
+      Authorization: `Bearer ${config.openaiApiKey || "local"}`
     },
     body: form
   });
@@ -77,7 +86,7 @@ async function transcribe({ config, filePath, prompt, language }) {
   const json = await response.json();
 
   if (!response.ok) {
-    throw new Error(json.error?.message || "OpenAI transcription failed");
+    throw new Error(json.error?.message || json.detail || "Transcription failed");
   }
 
   return {

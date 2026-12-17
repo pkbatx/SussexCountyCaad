@@ -64,6 +64,7 @@ function loadConfig() {
     openaiModel: process.env.OPENAI_MODEL || "gpt-4o-mini",
     openaiTranscriptionModel:
       process.env.OPENAI_TRANSCRIPTION_MODEL || "gpt-4o-transcribe",
+    transcriptionBaseUrl: process.env.TRANSCRIPTION_BASE_URL || null,
     openaiEmbeddingsModel:
       process.env.OPENAI_EMBEDDINGS_MODEL || "text-embedding-3-small",
     openaiEmbeddingsBatchSize: Number(

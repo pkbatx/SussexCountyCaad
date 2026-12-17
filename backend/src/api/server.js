@@ -46,6 +46,11 @@ const { timelineTranscriptHandler } = require("./handlers/timeline");
 function bridge(handler, build) {
   return async (request, reply) => {
     reply.hijack();
+    // Fastify has already consumed and parsed a JSON body by now; expose it so
+    // handlers reading the raw stream do not wait on a stream that has ended.
+    if (request.body !== undefined) {
+      request.raw.parsedBody = request.body;
+    }
     return handler(request.raw, reply.raw, build ? build(request) : undefined);
   };
 }
