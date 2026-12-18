@@ -1,4 +1,5 @@
 const fs = require("fs");
+const { filterTranscript } = require("../transcript-guard");
 const path = require("path");
 const { Blob } = require("buffer");
 
@@ -72,6 +73,14 @@ async function transcribe({ config, filePath, prompt, language }) {
   if (language) {
     form.append("language", language);
   }
+  const selfHosted = Boolean(config.transcriptionBaseUrl);
+  if (selfHosted) {
+    // Self-hosted Whisper: its voice-activity filter garbles real dispatches,
+    // so leave it off and ask for per-segment statistics instead, which let
+    // us drop text the model invented over tones or dead air.
+    form.append("vad_filter", "false");
+    form.append("response_format", "verbose_json");
+  }
 
   const startedAt = Date.now();
   const response = await fetch(transcribeUrl(config), {
@@ -89,8 +98,11 @@ async function transcribe({ config, filePath, prompt, language }) {
     throw new Error(json.error?.message || json.detail || "Transcription failed");
   }
 
+  const filtered = selfHosted ? filterTranscript(json) : null;
+
   return {
-    text: json.text,
+    text: filtered ? filtered.text : json.text,
+    droppedSegments: filtered ? filtered.droppedSegments : 0,
     model,
     usage: json.usage ?? null,
     latencyMs

@@ -7,6 +7,15 @@ const { extractFilenameHints } = require("../filename-hints");
 const { normalizeAgency, getAgencyCoverageTowns } = require("../agency-normalizer");
 const { extractUnitCandidates } = require("../unit-normalizer");
 
+// Whisper does not follow instructions: it treats the prompt as the text that
+// came just before the audio. So for a self-hosted Whisper server the prompt is
+// written as dispatch-style text carrying the local names we want spelled right.
+const WHISPER_VOCABULARY =
+  "Sussex County, New Jersey fire and EMS dispatch. Hopatcong, Sparta, Newton, Vernon, Wantage, " +
+  "Hardyston, Frankford, Sandyston, Montague, Stillwater, Fredon, Andover, Byram, Stanhope, Ogdensburg, " +
+  "Franklin, Hamburg, Branchville, Lafayette, Hampton, Green Township, Walpack. Blue Ridge Rescue Squad, " +
+  "Lakeland EMS, Atlantic EMS, duty crew, first responders, cross street, time out 1852.";
+
 function buildTranscriptionPrompt({ filenameHints, config, agencyCoverageTowns, agencyName }) {
   const lines = [
     "Transcribe Sussex County, NJ radio audio.",
@@ -28,6 +37,11 @@ function buildTranscriptionPrompt({ filenameHints, config, agencyCoverageTowns, 
   const townList = Array.from(
     new Set([...coverageTowns, ...townCandidates].filter(Boolean))
   ).slice(0, config.transcriptionHintMaxCandidates);
+  if (config.transcriptionBaseUrl) {
+    // Deliberately nothing call-specific after it: ending the prompt on the
+    // agency name made Whisper add a third, invented repeat of the message.
+    return WHISPER_VOCABULARY;
+  }
   if (townList.length) {
     lines.push(`Town spellings (use exact): ${townList.join(", ")}.`);
   }
